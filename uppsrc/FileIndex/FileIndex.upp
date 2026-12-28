@@ -1,0 +1,12 @@
+description "FileIndexer headless core: per-machine SQLite3 file-index schema (Python-prototype compatible), incremental indexing, name_size_hash duplicate key\377";
+
+flags(NOTMFC) "!GUI !CONSOLE";
+
+uses
+	Core,
+	plugin/sqlite3;
+
+file
+	FileIndex.h,
+	Hash.cpp,
+	Database.cpp;

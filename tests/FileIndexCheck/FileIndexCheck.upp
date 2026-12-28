@@ -1,0 +1,10 @@
+description "FileIndexer console check: name_size_hash cross-check vs prototype vectors, schema round trip\377";
+
+uses
+	FileIndex;
+
+file
+	main.cpp;
+
+mainconfig
+	"" = "";
