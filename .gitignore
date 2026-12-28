@@ -1,0 +1,22 @@
+# Build output (built into bin/ inside the repo dir)
+bin/
+build/
+
+# uppbuilder staging / workspaces
+.uppbuilder/
+*.o
+*.obj
+*.lib
+*.a
+*.so
+
+# Index databases and SQLite sidecars — never commit data
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Editor / OS noise
+*~
+*.swp
+.DS_Store
