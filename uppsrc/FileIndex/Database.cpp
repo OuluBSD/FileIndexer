@@ -16,13 +16,13 @@ static const char *SQL_DIRECTORIES =
 	"CREATE TABLE IF NOT EXISTS directories ("
 	"    id INTEGER PRIMARY KEY AUTOINCREMENT,"
 	"    path TEXT UNIQUE NOT NULL"
-	");";
+	" );";
 
 static const char *SQL_SYSTEM_INFO =
 	"CREATE TABLE IF NOT EXISTS system_info ("
 	"    key TEXT PRIMARY KEY,"
 	"    value TEXT NOT NULL"
-	");";
+	" );";
 
 static const char *SQL_FILES =
 	"CREATE TABLE IF NOT EXISTS files ("
@@ -38,7 +38,7 @@ static const char *SQL_FILES =
 	"    git_tracked INTEGER DEFAULT NULL,"
 	"    git_status TEXT DEFAULT NULL,"
 	"    FOREIGN KEY (dir_id) REFERENCES directories(id)"
-	");";
+	" );";
 
 static const char *SQL_DIR_STATE =
 	"CREATE TABLE IF NOT EXISTS dir_state ("
@@ -47,7 +47,7 @@ static const char *SQL_DIR_STATE =
 	"    nfiles INTEGER NOT NULL,"
 	"    subdirs INTEGER NOT NULL,"
 	"    indexed_at INTEGER NOT NULL"
-	");";
+	" );";
 
 struct GitColumn {
 	const char *name;

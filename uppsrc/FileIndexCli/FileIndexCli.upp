@@ -1,0 +1,14 @@
+description "FileIndexer console app: full and incremental indexing runs into per-machine SQLite3 databases\377";
+
+uses
+	FileIndex;
+
+file
+	FileIndexCli.h,
+	SysInfo.cpp,
+	Scanner.cpp,
+	Update.cpp,
+	main.cpp;
+
+mainconfig
+	"" = "";
