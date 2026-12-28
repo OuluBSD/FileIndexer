@@ -70,22 +70,14 @@ CONSOLE_APP_MAIN
 	String db_file = opt.db.IsEmpty() ? "index_" + cpu_model + ".db" : opt.db;
 	Cout() << "Using database: " << db_file << "\n";
 
-	// Machine metadata first, like the prototype (mount/SMART info added later).
+	// Machine metadata first, like the prototype.
 	{
 		Database meta;
 		if(!meta.Open(db_file)) {
 			Cerr() << "Cannot open database " << db_file << ": " << meta.GetError() << "\n";
 			Exit(1);
 		}
-		meta.SaveSystemInfo("cpu_model", cpu_model);
-		if(!opt.machine_name.IsEmpty())
-			meta.SaveSystemInfo("machine_name", opt.machine_name);
-		if(opt.machine_alias.GetCount() > 0) {
-			Vector<String> quoted;
-			for(int i = 0; i < opt.machine_alias.GetCount(); i++)
-				quoted.Add("\"" + opt.machine_alias[i] + "\"");
-			meta.SaveSystemInfo("machine_aliases", "[" + Join(quoted, ", ") + "]");
-		}
+		CaptureSystemInfo(meta, cpu_model, opt.machine_name, opt.machine_alias);
 		if(opt.update) {
 			RunIncrementalUpdate(meta, opt.paths, opt.excludes);
 		}

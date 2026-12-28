@@ -230,6 +230,18 @@ bool Database::Query(const char *sql, const Function<void(SqlCursor&)>& row_cb)
 	return true;
 }
 
+bool Database::OpenReadOnly(const String& path)
+{
+	if(db)
+		Close();
+	int rc = sqlite3_open_v2(path, (sqlite3 **)&db, SQLITE_OPEN_READONLY, NULL);
+	if(rc != SQLITE_OK) {
+		SetError(String("Opening read-only ") + path);
+		return false;
+	}
+	return true;
+}
+
 bool Database::Open(const String& path)
 {
 	if(db)

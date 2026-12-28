@@ -11,6 +11,12 @@ using namespace Upp::FileIndex;
 // mirroring the prototype's utils.get_cpu_model().
 String GetCpuModelId();
 
+// Stores the prototype's system_info keys into the DB: cpu_model, hostname,
+// hardware_serial/hardware_uuid (when exposed), machine_name, machine_aliases
+// (JSON array), mount_info (lsblk + df) and smart_info (smartctl per disk).
+void CaptureSystemInfo(Database& db, const String& cpu_model,
+                       const String& machine_name, const Vector<String>& machine_alias);
+
 struct CliOptions {
 	Vector<String> paths;
 	String         db;

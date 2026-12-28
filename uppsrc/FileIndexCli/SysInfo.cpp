@@ -2,6 +2,17 @@
 
 #include <stdio.h>
 #include <string.h>
+#include <unistd.h>
+#include <string>
+
+static std::string LowerAscii(const String& s)
+{
+	std::string r(s.Begin(), s.GetLength());
+	for(size_t i = 0; i < r.size(); i++)
+		if(r[i] >= 'A' && r[i] <= 'Z')
+			r[i] += 32;
+	return r;
+}
 
 // Case-insensitive substring search (this Core's String has no ICase helper).
 static int FindIC(const String& s, const char *token)
@@ -97,4 +108,115 @@ String GetCpuModelId()
 	if(res.Find("AMD") >= 0 && res.Find("6300") >= 0)
 		return "AMD-FX6300"; // prototype special case
 	return res.IsEmpty() ? String("Unknown-CPU") : res;
+}
+
+// Runs a command and captures its stdout (best effort, empty on failure).
+static String CaptureOutput(const char *cmd)
+{
+	String out;
+	FILE *f = popen(cmd, "r");
+	if(!f)
+		return out;
+	char buf[4096];
+	size_t n;
+	while((n = fread(buf, 1, sizeof(buf), f)) > 0)
+		out.Cat(buf, (int)n);
+	pclose(f);
+	return out;
+}
+
+// Port of utils.get_mount_info() (Linux branch): lsblk overview + df -hT.
+static String GetMountInfo()
+{
+	Vector<String> info;
+	String lsblk = TrimWS(CaptureOutput("lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINT,LABEL,UUID 2>/dev/null"));
+	if(!lsblk.IsEmpty()) {
+		info.Add("--- lsblk ---");
+		info.Add(lsblk);
+	}
+	String df = TrimWS(CaptureOutput("df -hT 2>/dev/null"));
+	if(!df.IsEmpty()) {
+		info.Add("\n--- df -hT ---");
+		info.Add(df);
+	}
+	if(info.IsEmpty())
+		return "Not available";
+	String res;
+	for(int i = 0; i < info.GetCount(); i++) {
+		if(i > 0)
+			res += '\n';
+		res += info[i];
+	}
+	return res;
+}
+
+// Port of utils.get_hardware_identity() (Linux branch).
+static void AddHardwareIdentity(Database& db)
+{
+	char host[256] = {0};
+	if(gethostname(host, sizeof(host) - 1) == 0)
+		db.SaveSystemInfo("hostname", String(host));
+
+	static const struct { const char *key; const char *path; } DMI[] = {
+		{ "hardware_serial", "/sys/class/dmi/id/product_serial" },
+		{ "hardware_uuid",   "/sys/class/dmi/id/product_uuid"   },
+	};
+	for(int i = 0; i < (int)(sizeof(DMI) / sizeof(DMI[0])); i++) {
+		FILE *f = fopen(DMI[i].path, "r");
+		if(!f)
+			continue;
+		char buf[128];
+		String value;
+		if(fgets(buf, sizeof(buf), f))
+			value = TrimWS(String(buf));
+		fclose(f);
+		std::string low = LowerAscii(value);
+		if(!value.IsEmpty() && low != "none" && low != "default string" && low != "0")
+			db.SaveSystemInfo(DMI[i].key, value);
+	}
+}
+
+// Port of utils.get_smart_info() (Linux branch): smartctl -H per physical disk.
+static String GetSmartInfo()
+{
+	Vector<String> info;
+	String disks = CaptureOutput("lsblk -dno NAME,TYPE 2>/dev/null");
+	Vector<String> lines = Split(disks, '\n');
+	for(int i = 0; i < lines.GetCount(); i++) {
+		Vector<String> parts = Split(lines[i], ' ', false);
+		if(parts.GetCount() < 2 || parts[1] != "disk")
+			continue;
+		String dev = "/dev/" + parts[0];
+		String smart = TrimWS(CaptureOutput(String("smartctl -H ") + dev + " 2>/dev/null"));
+		if(!smart.IsEmpty()) {
+			info.Add("--- S.M.A.R.T. " + dev + " ---");
+			info.Add(smart);
+		}
+	}
+	if(info.IsEmpty())
+		return "No S.M.A.R.T. info available (requires smartctl/root privileges)";
+	String res;
+	for(int i = 0; i < info.GetCount(); i++) {
+		if(i > 0)
+			res += "\n\n";
+		res += info[i];
+	}
+	return res;
+}
+
+void CaptureSystemInfo(Database& db, const String& cpu_model,
+                       const String& machine_name, const Vector<String>& machine_alias)
+{
+	db.SaveSystemInfo("cpu_model", cpu_model);
+	AddHardwareIdentity(db);
+	if(!machine_name.IsEmpty())
+		db.SaveSystemInfo("machine_name", machine_name);
+	if(machine_alias.GetCount() > 0) {
+		Vector<String> quoted;
+		for(int i = 0; i < machine_alias.GetCount(); i++)
+			quoted.Add("\"" + machine_alias[i] + "\"");
+		db.SaveSystemInfo("machine_aliases", "[" + Join(quoted, ", ") + "]");
+	}
+	db.SaveSystemInfo("mount_info", GetMountInfo());
+	db.SaveSystemInfo("smart_info", GetSmartInfo());
 }

@@ -1,0 +1,10 @@
+description "FileIndexer duplicate analysis: largest name_size_hash duplicate groups across several index databases, read-only\377";
+
+uses
+	FileIndex;
+
+file
+	main.cpp;
+
+mainconfig
+	"" = "";

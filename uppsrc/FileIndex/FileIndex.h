@@ -71,6 +71,10 @@ public:
 	// foreign_keys=ON) and ensure the full prototype schema (tables, view,
 	// indexes, git-column ALTERs for older DBs).
 	bool Open(const String& path);
+
+	// Open an existing DB strictly read-only: no PRAGMAs, no schema changes —
+	// safe for analysis tools pointed at archive databases.
+	bool OpenReadOnly(const String& path);
 	void Close();
 	bool   IsOpen() const          { return db != NULL; }
 	String GetError() const        { return error; }
