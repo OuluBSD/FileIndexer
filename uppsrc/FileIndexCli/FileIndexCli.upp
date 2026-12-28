@@ -5,6 +5,8 @@ uses
 
 file
 	FileIndexCli.h,
+	ScanUtil.h,
+	ScanUtil.cpp,
 	SysInfo.cpp,
 	Scanner.cpp,
 	Update.cpp,

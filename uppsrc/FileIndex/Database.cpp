@@ -296,6 +296,7 @@ int Database::GetOrCreateDirId(const String& path)
 	sqlite3_stmt *stmt = (sqlite3_stmt *)Prepare("SELECT id FROM directories WHERE path = ?");
 	if(!stmt)
 		return 0;
+	sqlite3_bind_text(stmt, 1, path, path.GetLength(), SQLITE_TRANSIENT);
 	int dir_id = 0;
 	if(sqlite3_step(stmt) == SQLITE_ROW)
 		dir_id = sqlite3_column_int64(stmt, 0);
@@ -463,6 +464,31 @@ void Database::SetDirStateMany(const Vector<DirStateRow>& rows)
 		}
 	}
 	Exec("COMMIT");
+	sqlite3_finalize(stmt);
+}
+
+Vector<String> Database::GetDirStatePaths()
+{
+	Vector<String> result;
+	Query("SELECT path FROM dir_state", [&](SqlCursor& c) {
+		result.Add(c.GetText(0));
+	});
+	return result;
+}
+
+void Database::DeleteDirStatePaths(const Vector<String>& paths)
+{
+	if(paths.IsEmpty())
+		return;
+	sqlite3_stmt *stmt = (sqlite3_stmt *)Prepare(SQL_DELETE_DIR_STATE);
+	if(!stmt)
+		return;
+	for(int i = 0; i < paths.GetCount(); i++) {
+		sqlite3_reset(stmt);
+		sqlite3_clear_bindings(stmt);
+		sqlite3_bind_text(stmt, 1, paths[i], paths[i].GetLength(), SQLITE_TRANSIENT);
+		sqlite3_step(stmt);
+	}
 	sqlite3_finalize(stmt);
 }
 

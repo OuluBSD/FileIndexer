@@ -1,10 +1,8 @@
 #include "FileIndexCli.h"
+#include "ScanUtil.h"
 
-#include <dirent.h>
 #include <sys/stat.h>
-#include <sys/time.h>
 #include <time.h>
-#include <limits.h>
 
 // Port of the prototype's indexer.py index_paths() traversal semantics:
 //  - classification follows symlinks like os.walk (symlink-to-dir lands in the
@@ -15,92 +13,11 @@
 //  - user excludes and system excludes prune subtrees; scanning "/" also
 //    skips /mnt and /media unless requested explicitly.
 
-static int64 NowUnix()
+int64 NowUnix()
 {
 	struct timespec ts;
 	clock_gettime(CLOCK_REALTIME, &ts);
 	return (int64)ts.tv_sec;
-}
-
-// Lexical normalization matching os.path.normcase(os.path.normpath(os.path.abspath(p)))
-// on POSIX: make absolute against cwd, collapse '//', drop '.' and resolve '..'
-// lexically, strip trailing '/' (root stays '/'). Windows drive-letter quirks of
-// the prototype are intentionally not ported yet.
-static String NormalizePath(const String& p)
-{
-	String path = p;
-	if(!path.IsEmpty() && path[0] != '/') {
-		char cwd[PATH_MAX];
-		if(getcwd(cwd, sizeof(cwd)))
-			path = AppendFileName(String(cwd), path);
-	}
-
-	Vector<String> parts = Split(path, '/');
-	Vector<String> out;
-	for(int i = 0; i < parts.GetCount(); i++) {
-		const String& s = parts[i];
-		if(s.IsEmpty() || s == ".")
-			continue;
-		if(s == "..") {
-			if(out.GetCount() > 0)
-				out.Drop();
-			continue;
-		}
-		out.Add(s);
-	}
-	String res = "/" + Join(out, "/");
-	if(res == "//")
-		res = "/";
-	return res;
-}
-
-static bool IsExcluded(const String& raw_path, const Vector<String>& excludes_norm)
-{
-	String norm = NormalizePath(raw_path);
-	for(int i = 0; i < excludes_norm.GetCount(); i++) {
-		const String& exc = excludes_norm[i]; // already trailing-slash-free
-		if(norm == exc)
-			return true;
-		if(norm.GetLength() > exc.GetLength() &&
-		   norm.Mid(0, exc.GetLength() + 1) == exc + "/")
-			return true;
-	}
-	return false;
-}
-
-struct DirListing {
-	Vector<String>        files;   // everything non-dir after follow-classification
-	Vector<String>        subdirs; // real subdirectories only (recursable)
-};
-
-static bool ListDir(const String& path, DirListing& out)
-{
-	DIR *d = opendir(path);
-	if(!d)
-		return false;
-	struct dirent *ent;
-	while((ent = readdir(d)) != NULL) {
-		String name(ent->d_name);
-		if(name == "." || name == "..")
-			continue;
-		String full = path[path.GetLength() - 1] == '/' ? path + name : path + "/" + name;
-
-		struct stat st_l, st_f;
-		if(lstat(full, &st_l) != 0)
-			continue;
-		bool is_dir_raw = S_ISDIR(st_l.st_mode);
-		bool follows_to_dir = is_dir_raw;
-		if(S_ISLNK(st_l.st_mode))
-			follows_to_dir = (stat(full, &st_f) == 0) && S_ISDIR(st_f.st_mode);
-
-		if(is_dir_raw)
-			out.subdirs.Add(full);
-		else if(!follows_to_dir)
-			out.files.Add(full);
-		// symlink-to-dir: counted like os.walk's dirnames but never indexed/recurse
-	}
-	closedir(d);
-	return true;
 }
 
 void RunFullScan(Database& db, const Vector<String>& paths, const Vector<String>& excludes)
@@ -111,10 +28,7 @@ void RunFullScan(Database& db, const Vector<String>& paths, const Vector<String>
 	if(exclude_norm.GetCount() > 0)
 		Cout() << "Skipping directories: " << Join(exclude_norm, ", ") << "\n";
 
-	static const char *SYSTEM_EXCLUDES[] = { "/proc", "/sys", "/dev", "/run", "/tmp", "/lost+found" };
-	Vector<String> system_excludes;
-	for(int i = 0; i < (int)(sizeof(SYSTEM_EXCLUDES) / sizeof(SYSTEM_EXCLUDES[0])); i++)
-		system_excludes.Add(SYSTEM_EXCLUDES[i]);
+	Vector<String> system_excludes = SystemExcludes();
 
 	int64 start = NowUnix();
 	int total_files = 0;

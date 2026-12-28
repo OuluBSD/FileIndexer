@@ -83,6 +83,8 @@ public:
 	bool        GetDirState(const String& path, int64& mtime, int& nfiles, int& subdirs);
 	void        SetDirState(const String& path, int64 mtime, int nfiles, int subdirs, int64 indexed_at);
 	void        SetDirStateMany(const Vector<DirStateRow>& rows);
+	Vector<String> GetDirStatePaths();
+	void        DeleteDirStatePaths(const Vector<String>& paths);
 	void        EnsureFilesDirIndex();
 	Vector<DirPathRef> GetAllDirectoryPaths();
 	bool        DirStateEmpty();
