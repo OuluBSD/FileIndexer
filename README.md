@@ -56,15 +56,33 @@ uppbuilder --bazaarcore <path-to-BazaarCore> -m CLANG FileIndexCli
 Binaries are placed in `bin/` inside the repository directory (excluded from git via
 `.gitignore`).
 
+## Database location
+
+Each machine keeps its own index in `~/.filedb/index_<cpu-model>.db`
+(automatically created). Precedence for the database path:
+
+1. `--db FILE` command-line argument
+2. `$FILEINDEX_DB` — exact database file path
+3. `$FILEINDEX_DB_DIR` — directory holding `index_<cpu-model>.db`
+4. default: `$HOME/.filedb/index_<cpu-model>.db`
+
+Missing directories along resolved paths are created automatically. The env
+vars are meant to be exported from the shell rc (`~/.bashrc`) per operator
+preference.
+
 ## Usage
 
 ```sh
-# Full scan (default: /mnt/hd0..9, fallback /mnt)
+# Full scan into ~/.filedb/index_<this-machine>.db
+# (default paths: /mnt/hd0..9, fallback /mnt)
 FileIndexCli --paths /mnt/hd1 /mnt/hd2 --exclude /mnt/hd1/_temp
 
 # Incremental update of an existing database
-FileIndexCli --db index_MY-MACHINE.db --update --paths /mnt/hd1
+FileIndexCli --update --paths /mnt/hd1
 
-# Duplicate analysis across several machine DBs
-FileIndexDup --top 50 db1.db db2.db db3.db
+# Explicit database instead of the automatic placement
+FileIndexCli --db /srv/index_offline.db --paths /mnt/archive
+
+# Duplicate analysis across several machine DBs (read-only)
+FileIndexDup --min-mb 10 --top 50 ~/.filedb/index_A.db ~/.filedb/index_B.db
 ```

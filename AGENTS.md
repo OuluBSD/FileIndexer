@@ -12,7 +12,9 @@ databases must stay readable and incrementally updatable.
 1. **Machine identity & database**: each machine indexes in its own environment; physical
    machines are identified by CPU model; DB file is named after the identifier
    (e.g. `index_AMD-FX6300.db`). Snapshot images (`.bin`) get their own DBs named after
-   the image.
+   the image. **Placement**: the automatic home is `~/.filedb/index_<id>.db`
+   (created on demand); override with `$FILEINDEX_DB` (exact path),
+   `$FILEINDEX_DB_DIR` (directory) or `--db` (highest priority) — see README.
 2. **Database size matters**: keep DBs small — directory paths live in a separate
    `directories` table instead of being repeated per file row.
 3. **No content hashing**: duplicates are found via a 64-bit integer hash of
