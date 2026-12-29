@@ -299,10 +299,17 @@ void IndexSelectedDirs(Database& db, const StrSet& needs, const String& base_pat
 {
 	StrSet seen;
 	Vector<String> stack;
+	// NormalizePath("/") keeps its slash, so the generic prefix test below would
+	// require "//" and silently drop every candidate when the base is the root.
+	bool root_base = (abs_base == "/");
 	for(auto it = needs.begin(); it != needs.end(); ++it) {
 		String p = it->c_str();
-		if(p == abs_base || (p.GetLength() > abs_base.GetLength() &&
-		                     p.Mid(0, abs_base.GetLength() + 1) == abs_base + "/"))
+		if(root_base) {
+			if(p.GetLength() > 1 && p[0] == '/')
+				stack.Add(p);
+		}
+		else if(p == abs_base || (p.GetLength() > abs_base.GetLength() &&
+		                          p.Mid(0, abs_base.GetLength() + 1) == abs_base + "/"))
 			stack.Add(p);
 	}
 	while(!stack.IsEmpty()) {
